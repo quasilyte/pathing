@@ -136,6 +136,10 @@ func (bfs *GreedyBFS) BuildPath(g *Grid, from, to GridCoord, l GridLayer) BuildP
 			current = frontier.Pop()
 		}
 
+		// Even a goal node must fit in GridPath before we reconstruct it.
+		if current.Weight > gridPathMaxLen {
+			break
+		}
 		dist := localGoal.Dist(current.Coord)
 		if dist == goalDist {
 			if goalDist == 0 {
@@ -145,12 +149,7 @@ func (bfs *GreedyBFS) BuildPath(g *Grid, from, to GridCoord, l GridLayer) BuildP
 				foundPath = true
 				break
 			}
-			if current.Weight <= gridPathMaxLen {
-				fallbackCoord = current.Coord
-			}
-			break
-		}
-		if current.Weight > gridPathMaxLen {
+			fallbackCoord = current.Coord
 			break
 		}
 
