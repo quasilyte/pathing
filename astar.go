@@ -182,6 +182,10 @@ func (astar *AStar) BuildPath(g *Grid, from, to GridCoord, l GridLayer) BuildPat
 	for !frontier.IsEmpty() {
 		current := frontier.Pop()
 
+		// Even a goal node must fit in GridPath before we reconstruct it.
+		if current.Weight > gridPathMaxLen {
+			break
+		}
 		dist := localGoal.Dist(current.Coord)
 		if dist == goalDist {
 			if goalDist == 0 {
@@ -191,13 +195,8 @@ func (astar *AStar) BuildPath(g *Grid, from, to GridCoord, l GridLayer) BuildPat
 				foundPath = true
 				break
 			}
-			if current.Weight <= gridPathMaxLen {
-				fallbackCoord = current.Coord
-				fallbackCost = int(current.Cost)
-			}
-			break
-		}
-		if current.Weight > gridPathMaxLen {
+			fallbackCoord = current.Coord
+			fallbackCost = int(current.Cost)
 			break
 		}
 

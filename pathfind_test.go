@@ -13,6 +13,44 @@ type pathBuilder interface {
 	BuildPath(g *pathing.Grid, from, to pathing.GridCoord, l pathing.GridLayer) pathing.BuildPathResult
 }
 
+func TestBuildPathLengthBoundary(t *testing.T) {
+	const width = 115
+	grid := pathing.NewGrid(pathing.GridConfig{
+		WorldWidth: width, WorldHeight: 1,
+		CellWidth: 1, CellHeight: 1,
+	})
+	layer := pathing.MakeGridLayer([8]uint8{0: 1})
+	for _, test := range []struct {
+		name    string
+		builder pathBuilder
+	}{
+		{"AStar", pathing.NewAStar(pathing.AStarConfig{NumCols: width, NumRows: 1})},
+		{"GreedyBFS", pathing.NewGreedyBFS(pathing.GreedyBFSConfig{NumCols: width, NumRows: 1})},
+	} {
+		for _, distance := range []int{55, 56, 57, 58, 112, 113, 114} {
+			t.Run(fmt.Sprintf("%s/%d", test.name, distance), func(t *testing.T) {
+				pos := pathing.GridCoord{}
+				for _, goal := range []pathing.GridCoord{{X: distance}, {}} {
+					for pos != goal {
+						result := test.builder.BuildPath(grid, pos, goal, layer)
+						n := result.Steps.Len()
+						if n == 0 || n > 56 || n > pos.Dist(goal) {
+							t.Fatalf("invalid segment length %d from %v to %v", n, pos, goal)
+						}
+						remaining := pos.Dist(goal) - n
+						for result.Steps.HasNext() {
+							pos = pos.Move(result.Steps.Next())
+						}
+						if pos.Dist(goal) != remaining || pos != result.Finish || result.Partial != (pos != goal) {
+							t.Fatalf("reached %v, finish=%v partial=%v goal=%v", pos, result.Finish, result.Partial, goal)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
 type testGrid struct {
 	start    pathing.GridCoord
 	dest     pathing.GridCoord
